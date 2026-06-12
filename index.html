@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Petição Online</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#0f172a,#1e293b);
+    color:white;
+    padding:20px;
+}
+
+.card{
+    width:600px;
+    max-width:95%;
+    background:rgba(255,255,255,.08);
+    backdrop-filter:blur(15px);
+    border-radius:24px;
+    padding:30px;
+    box-shadow:0 0 40px rgba(0,0,0,.4);
+}
+
+h1{
+    text-align:center;
+    margin-bottom:10px;
+}
+
+h2{
+    text-align:center;
+    margin-bottom:15px;
+}
+
+.descricao{
+    text-align:center;
+    line-height:1.6;
+    opacity:.9;
+    margin-bottom:25px;
+}
+
+.botoes{
+    display:flex;
+    gap:15px;
+    margin-bottom:25px;
+}
+
+button{
+    flex:1;
+    border:none;
+    border-radius:12px;
+    padding:15px;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:.2s;
+}
+
+button:hover{
+    transform:translateY(-2px);
+}
+
+.sim{
+    background:#22c55e;
+    color:white;
+}
+
+.nao{
+    background:#ef4444;
+    color:white;
+}
+
+.total{
+    text-align:center;
+    font-size:40px;
+    font-weight:bold;
+    margin-bottom:20px;
+}
+
+.barra{
+    width:100%;
+    height:35px;
+    background:#334155;
+    border-radius:999px;
+    overflow:hidden;
+}
+
+.simBar{
+    height:100%;
+    width:50%;
+    background:#22c55e;
+    transition:.3s;
+}
+
+.stats{
+    margin-top:15px;
+    display:flex;
+    justify-content:space-between;
+    font-size:18px;
+}
+
+.info{
+    margin-top:20px;
+    text-align:center;
+    opacity:.7;
+    font-size:14px;
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+    <h1>📢 Petição Online</h1>
+
+    <h2>Cauã Henrique da Silva Atolado deve sair do SENAI?</h2>
+
+    <p class="descricao">
+        Esta votação foi criada para reunir opiniões dos participantes.
+        Vote <b>SIM</b> caso concorde com a proposta ou <b>NÃO</b> caso discorde.
+        Os resultados são atualizados em tempo real para todos os usuários conectados.
+    </p>
+
+    <div class="botoes">
+        <button class="sim" onclick="votar('sim')">
+            👍 SIM
+        </button>
+
+        <button class="nao" onclick="votar('nao')">
+            👎 NÃO
+        </button>
+    </div>
+
+    <div class="total" id="total">
+        0 votos
+    </div>
+
+    <div class="barra">
+        <div class="simBar" id="simBar"></div>
+    </div>
+
+    <div class="stats">
+        <span id="simTxt">SIM: 0%</span>
+        <span id="naoTxt">NÃO: 0%</span>
+    </div>
+
+    <div class="info">
+        Atualização em tempo real via Firebase Realtime Database
+    </div>
+
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+import {
+    getDatabase,
+    ref,
+    onValue,
+    runTransaction
+} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-database.js";
+
+const firebaseConfig = {
+
+    apiKey: "SUA_API_KEY",
+    authDomain: "SEU_PROJETO.firebaseapp.com",
+    databaseURL: "https://SEU_PROJETO-default-rtdb.firebaseio.com",
+    projectId: "SEU_PROJETO",
+    storageBucket: "SEU_PROJETO.appspot.com",
+    messagingSenderId: "123456789",
+    appId: "SEU_APP_ID"
+
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const votosRef = ref(db,"peticao");
+
+window.votar = function(tipo){
+
+    runTransaction(votosRef,(dados)=>{
+
+        if(!dados){
+            dados = {
+                sim:0,
+                nao:0
+            };
+        }
+
+        dados[tipo]++;
+
+        return dados;
+    });
+};
+
+onValue(votosRef,(snapshot)=>{
+
+    const dados = snapshot.val() || {
+        sim:0,
+        nao:0
+    };
+
+    const sim = dados.sim;
+    const nao = dados.nao;
+    const total = sim + nao;
+
+    const percSim = total ? (sim/total)*100 : 50;
+    const percNao = total ? (nao/total)*100 : 50;
+
+    document.getElementById("total").innerText =
+        total + " votos";
+
+    document.getElementById("simBar").style.width =
+        percSim + "%";
+
+    document.getElementById("simTxt").innerText =
+        "SIM: " + percSim.toFixed(1) + "%";
+
+    document.getElementById("naoTxt").innerText =
+        "NÃO: " + percNao.toFixed(1) + "%";
+});
+</script>
+
+</body>
+</html>
